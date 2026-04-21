@@ -1,0 +1,493 @@
+*&======================================================================*
+*& CURSOR CHANGE REPORT — Re-assignment Change History Feature         *
+*& Program   : ZLOG_CHNGE_TRUCK_VEND                                  *
+*& TS Version: 1.1  |  Date: 21-Apr-2026                              *
+*&                                                                      *
+*& CHANGES IN THIS FILE:                                               *
+*&   CH-H01  ZLOG_CHNGE_TRUCK_VEND_SEL   New radio button p_rb4       *
+*&   CH-H02  ZLOG_CHNGE_TRUCK_VEND_TOP   New type + data declarations  *
+*&   CH-H04  ZLOG_CHNGE_TRUCK_VEND       New p_rb4 branch in SOS      *
+*&   CH-H05  ZLOG_CHNGE_TRUCK_VEND_CLS   New class lcl_shipment_history*
+*&   CH-H06  ZLOG_CHNGE_TRUCK_VEND       New Screen 9010 modules       *
+*&                                                                      *
+*& HOW TO APPLY:                                                        *
+*&   Each section below is self-contained. Open the target include or  *
+*&   program in SE38 and apply each change exactly where indicated.    *
+*&   Lines between <<< CURSOR ADD START >>> and <<< CURSOR ADD END >>> *
+*&   are new code to be inserted. The surrounding context lines (not   *
+*&   between those markers) show where to position the insertion.      *
+*&                                                                      *
+*& PREREQUISITE BEFORE CODING:                                         *
+*&   OI-1  Verify ZSCM_REASSIGN_CHANGE_LOGS field names in SE11       *
+*&   OI-3  Confirm CHANGE_TYPE format (code or text) with business    *
+*&   OI-4  Confirm table is actively populated (test save in dev)     *
+*&======================================================================*
+
+
+*&======================================================================*
+*& SECTION 1 OF 5                                                       *
+*& Change ID : CH-H01                                                   *
+*& Artifact  : ZLOG_CHNGE_TRUCK_VEND_SEL (Include)                     *
+*& Action    : Insert new p_rb4 radio button between p_rb2 and p_rb3   *
+*&======================================================================*
+
+*&---------------------------------------------------------------------*
+*&  Include           ZLOG_CHNGE_TRUCK_VEND_SEL.
+*&---------------------------------------------------------------------*
+SELECTION-SCREEN: BEGIN OF BLOCK b1 WITH FRAME TITLE text-098.
+SELECTION-SCREEN BEGIN OF LINE.
+PARAMETERS : p_rb1  RADIOBUTTON GROUP g1 DEFAULT 'X'.
+SELECTION-SCREEN COMMENT 3(70) text-099.
+SELECTION-SCREEN END OF LINE.
+
+SELECTION-SCREEN BEGIN OF LINE.
+PARAMETERS : p_rb2 RADIOBUTTON GROUP g1.
+SELECTION-SCREEN COMMENT 3(70) text-100.
+SELECTION-SCREEN END OF LINE.
+
+*<<<<<<<<<<<<< CURSOR ADD START: CH-H01 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+*  New radio button: Shipment Change History
+*  Text element text-103 must be created with value 'Shipment Change History'
+SELECTION-SCREEN BEGIN OF LINE.
+PARAMETERS : p_rb4 RADIOBUTTON GROUP g1.
+SELECTION-SCREEN COMMENT 3(70) text-103.
+SELECTION-SCREEN END OF LINE.
+*<<<<<<<<<<<<< CURSOR ADD END: CH-H01 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+SELECTION-SCREEN BEGIN OF LINE.
+PARAMETERS : p_rb3 RADIOBUTTON GROUP g1.
+SELECTION-SCREEN COMMENT 3(70) text-101.
+SELECTION-SCREEN END OF LINE.
+SELECTION-SCREEN: END OF BLOCK b1.
+
+SELECTION-SCREEN BEGIN OF BLOCK b2 WITH FRAME TITLE text-001.
+SELECT-OPTIONS : s_tknum FOR vttk-tknum NO INTERVALS NO-EXTENSION OBLIGATORY.
+SELECTION-SCREEN END OF BLOCK b2.
+
+SELECTION-SCREEN BEGIN OF BLOCK b3 WITH FRAME TITLE text-102.
+PARAMETERS : p_file TYPE rlgrap-filename MODIF ID bul.
+SELECTION-SCREEN END OF BLOCK b3.
+
+SELECTION-SCREEN BEGIN OF SCREEN 100 AS SUBSCREEN.
+SELECT-OPTIONS: s_shipno FOR vttk-tknum NO INTERVALS NO-EXTENSION,
+                s_delno FOR likp-vbeln NO INTERVALS MODIF ID del.
+SELECTION-SCREEN END OF SCREEN 100.
+
+*& Note: AT SELECTION-SCREEN OUTPUT (in main program) requires NO change.
+*& The existing logic already handles p_rb4 correctly:
+*&   - BUL group (p_file) remains inactive when p_rb4 = 'X' (p_rb3 = ' ')
+*&   - S_TKNUM fields remain active when p_rb4 = 'X' (p_rb3 = ' ')
+*& Note: s_tknum has NO INTERVALS NO-EXTENSION — range/multi input is
+*&       prevented at screen level, satisfying FR-H06a automatically.
+
+
+*&======================================================================*
+*& SECTION 2 OF 5                                                       *
+*& Change ID : CH-H02                                                   *
+*& Artifact  : ZLOG_CHNGE_TRUCK_VEND_TOP (Include)                     *
+*& Action    : Append to end of include — new type, DEFERRED forward   *
+*&             declaration, and global data declarations                *
+*&======================================================================*
+
+*& ---- The lines below are appended AFTER the existing last line ---- *
+*& ---- of ZLOG_CHNGE_TRUCK_VEND_TOP (after gt_slsd_log / gw_slsd_log)*
+
+*<<<<<<<<<<<<< CURSOR ADD START: CH-H02 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+*& ----------- Shipment Change History: Types & Data (CH-H02) --------*
+
+*  Forward declaration required so DATA below can reference the class.
+*  Class is fully defined in ZLOG_CHNGE_TRUCK_VEND_CLS.
+CLASS lcl_shipment_history DEFINITION DEFERRED.
+
+*  Output structure for ZSCM_REASSIGN_CHANGE_LOGS read.
+*  !! OI-1: All field names and types are ASSUMED.
+*  !! Replace with confirmed physical names from SE11 before activating.
+TYPES: BEGIN OF gty_change_log,
+         tknum       TYPE tknum,      "Shipment No  - confirm in SE11
+         change_date TYPE dats,       "Change Date  - confirm in SE11
+         change_time TYPE tims,       "Change Time  - confirm in SE11
+         change_type TYPE char20,     "Change Type  - confirm name, len, format (OI-3)
+         old_value   TYPE char50,     "Old Value    - confirm field name and length
+         new_value   TYPE char50,     "New Value    - confirm field name and length
+         changed_by  TYPE uname,      "Changed By   - confirm in SE11
+       END OF gty_change_log.
+
+DATA: gt_change_log TYPE STANDARD TABLE OF gty_change_log,
+      gw_change_log TYPE gty_change_log,
+      go_history    TYPE REF TO lcl_shipment_history.
+*<<<<<<<<<<<<< CURSOR ADD END: CH-H02 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+*&======================================================================*
+*& SECTION 3 OF 5                                                       *
+*& Change ID : CH-H05                                                   *
+*& Artifact  : ZLOG_CHNGE_TRUCK_VEND_CLS (Include)                     *
+*& Action    : Append new class lcl_shipment_history at end of include  *
+*&             (after the last ENDFORM. of the Bulk SLSD block)         *
+*&======================================================================*
+
+*& ---- The class below is appended AFTER the last line of ----------- *
+*& ---- ZLOG_CHNGE_TRUCK_VEND_CLS (after the Bulk SLSD FORMs)        *
+
+*<<<<<<<<<<<<< CURSOR ADD START: CH-H05 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+*&---------------------------------------------------------------------*
+*& Class lcl_shipment_history — Definition (CH-H05)                    *
+*&---------------------------------------------------------------------*
+CLASS lcl_shipment_history DEFINITION.
+
+  PUBLIC SECTION.
+    METHODS:
+      select_data
+        RETURNING VALUE(rv_found) TYPE abap_bool,
+
+      display_report.
+
+  PRIVATE SECTION.
+    METHODS:
+      build_field_catalog
+        EXPORTING et_fcat TYPE lvc_t_fcat.
+
+    DATA:
+      mo_container TYPE REF TO cl_gui_custom_container,
+      mo_grid      TYPE REF TO cl_gui_alv_grid.
+
+ENDCLASS.                    "lcl_shipment_history DEFINITION
+
+*&---------------------------------------------------------------------*
+*& Class lcl_shipment_history — Implementation (CH-H05)                *
+*&---------------------------------------------------------------------*
+CLASS lcl_shipment_history IMPLEMENTATION.
+
+  METHOD select_data.
+*   Default return value
+    rv_found = abap_false.
+    REFRESH gt_change_log.
+
+*   ── Defensive range check ──────────────────────────────────────────
+*   s_tknum has NO INTERVALS NO-EXTENSION so only 0 or 1 EQ entry is
+*   possible at screen level. This guard covers any programmatic bypass.
+    READ TABLE s_tknum[] INDEX 1 INTO DATA(ls_tknum).
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    IF lines( s_tknum[] ) > 1 OR ls_tknum-option <> 'EQ'.
+      MESSAGE e000(zlog)
+        WITH 'Only a single Shipment Number is supported for Change History.'.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_tknum) = ls_tknum-low.
+
+*   ── Shipment existence check (FR-H06b) ────────────────────────────
+    SELECT SINGLE tknum
+      FROM vttk
+      INTO @DATA(lv_check)
+     WHERE tknum = @lv_tknum.
+
+    IF sy-subrc <> 0.
+      MESSAGE e000(zlog)
+        WITH 'Shipment' lv_tknum 'does not exist in the system.'.
+      RETURN.
+    ENDIF.
+
+*   ── Read change log records ────────────────────────────────────────
+*   !! OI-1: Replace assumed column names below with confirmed physical
+*   !!       names from ZSCM_REASSIGN_CHANGE_LOGS in SE11.
+    SELECT tknum
+           change_date
+           change_time
+           change_type
+           old_value
+           new_value
+           changed_by
+      FROM zscm_reassign_change_logs
+      INTO TABLE @gt_change_log
+     WHERE tknum = @lv_tknum.
+
+    IF gt_change_log IS INITIAL.
+      MESSAGE i000(zlog)
+        WITH 'No change history found for Shipment' lv_tknum '.'.
+      RETURN.
+    ENDIF.
+
+*   ── Row count warning ─────────────────────────────────────────────
+    DATA(lv_count) = lines( gt_change_log ).
+    IF lv_count > 50000.
+      MESSAGE w000(zlog)
+        WITH 'Large dataset:' lv_count 'records. Display may be slow.'.
+    ENDIF.
+
+*   ── Sort: most recent first ───────────────────────────────────────
+*   !! OI-1: Confirm field names match physical column names from SE11
+    SORT gt_change_log BY change_date DESCENDING
+                         change_time DESCENDING.
+
+    rv_found = abap_true.
+  ENDMETHOD.
+
+
+  METHOD build_field_catalog.
+*   !! OI-1: fieldname values must match physical column names confirmed
+*   !!       from ZSCM_REASSIGN_CHANGE_LOGS in SE11.
+*   !! OI-3: If CHANGE_TYPE is stored as a code ('D'/'V'/'C'), add
+*   !!       a conversion exit or inline decode in select_data instead.
+    CLEAR et_fcat.
+
+    APPEND VALUE lvc_s_fcat(
+      col_pos   = 1
+      fieldname = 'TKNUM'
+      tabname   = 'GT_CHANGE_LOG'
+      scrtext_m = 'Shipment No.'
+      outputlen = 10 ) TO et_fcat.
+
+    APPEND VALUE lvc_s_fcat(
+      col_pos   = 2
+      fieldname = 'CHANGE_DATE'
+      tabname   = 'GT_CHANGE_LOG'
+      scrtext_m = 'Change Date'
+      outputlen = 10 ) TO et_fcat.
+
+    APPEND VALUE lvc_s_fcat(
+      col_pos   = 3
+      fieldname = 'CHANGE_TIME'
+      tabname   = 'GT_CHANGE_LOG'
+      scrtext_m = 'Change Time'
+      outputlen = 8 ) TO et_fcat.
+
+    APPEND VALUE lvc_s_fcat(
+      col_pos   = 4
+      fieldname = 'CHANGE_TYPE'
+      tabname   = 'GT_CHANGE_LOG'
+      scrtext_m = 'Change Type'
+      outputlen = 20 ) TO et_fcat.
+
+    APPEND VALUE lvc_s_fcat(
+      col_pos   = 5
+      fieldname = 'OLD_VALUE'
+      tabname   = 'GT_CHANGE_LOG'
+      scrtext_m = 'Old Value'
+      outputlen = 50 ) TO et_fcat.
+
+    APPEND VALUE lvc_s_fcat(
+      col_pos   = 6
+      fieldname = 'NEW_VALUE'
+      tabname   = 'GT_CHANGE_LOG'
+      scrtext_m = 'New Value'
+      outputlen = 50 ) TO et_fcat.
+
+    APPEND VALUE lvc_s_fcat(
+      col_pos   = 7
+      fieldname = 'CHANGED_BY'
+      tabname   = 'GT_CHANGE_LOG'
+      scrtext_m = 'Changed By'
+      outputlen = 12 ) TO et_fcat.
+  ENDMETHOD.
+
+
+  METHOD display_report.
+    DATA: lt_fcat   TYPE lvc_t_fcat,
+          lw_layout TYPE lvc_s_layo.
+
+*   ── Free existing container/grid before recreating ────────────────
+*   This ensures that when the user goes Back and re-executes for a
+*   different shipment, the ALV is freshly initialised with new data.
+    IF mo_container IS NOT INITIAL.
+      CALL METHOD mo_container->free.
+      FREE mo_container.
+      FREE mo_grid.
+    ENDIF.
+
+    CREATE OBJECT mo_container
+      EXPORTING
+        container_name = 'GC_HIST_CONT'.
+
+    CREATE OBJECT mo_grid
+      EXPORTING
+        i_parent = mo_container.
+
+    build_field_catalog( IMPORTING et_fcat = lt_fcat ).
+
+    lw_layout-zebra      = 'X'.
+    lw_layout-col_opt    = 'X'.
+    lw_layout-no_rowmark = abap_true.
+    lw_layout-edit       = space.     "Read-only enforced at layout level
+
+    CALL METHOD mo_grid->set_table_for_first_display
+      EXPORTING
+        is_layout       = lw_layout
+        i_save          = 'A'
+      CHANGING
+        it_outtab       = gt_change_log
+        it_fieldcatalog = lt_fcat.
+  ENDMETHOD.
+
+ENDCLASS.                    "lcl_shipment_history IMPLEMENTATION
+*<<<<<<<<<<<<< CURSOR ADD END: CH-H05 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+*&======================================================================*
+*& SECTION 4 OF 5                                                       *
+*& Change ID : CH-H04                                                   *
+*& Artifact  : ZLOG_CHNGE_TRUCK_VEND (Main Program)                    *
+*& Action    : Add p_rb4 branch in START-OF-SELECTION, immediately      *
+*&             after the closing ENDIF of the IF p_rb2 = 'X' block      *
+*&======================================================================*
+
+*& ---- Context: existing code surrounding the insertion point ------- *
+
+  IF p_rb2 = 'X'.
+    CHECK gv_noerror = 'X'.
+    CALL FUNCTION 'ZSCM_GET_REASSIGN_DETAILS'
+      EXPORTING
+        i_shipno_org     = s_tknum-low
+      IMPORTING
+        e_header_details = gw_header_sh
+        et_del_org       = gt_item_sh
+        e_msg            = gt_msg[]
+      EXCEPTIONS
+        ship_cnt_cng     = 1
+        no_item_found    = 2
+        OTHERS           = 3.
+    CASE sy-subrc.
+      WHEN 0.
+        gt_item_copy_sh[] = gt_item_sh[].
+      WHEN 1.
+        MESSAGE s000(zlog) WITH sy-msgv1.
+        RETURN.
+      WHEN 2.
+        MESSAGE s000(zlog) WITH sy-msgv1.
+        RETURN.
+    ENDCASE.
+
+    CHECK gt_item_sh[] IS NOT INITIAL.
+    CALL SCREEN 9005.
+  ENDIF.                          "<<< INSERT AFTER THIS LINE
+
+*<<<<<<<<<<<<< CURSOR ADD START: CH-H04 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+  IF p_rb4 = 'X'.
+    CREATE OBJECT go_history.
+    IF go_history->select_data( ) = abap_true.
+      CALL SCREEN 9010.
+    ENDIF.
+    FREE go_history.              "Release object after screen exits
+  ENDIF.
+*<<<<<<<<<<<<< CURSOR ADD END: CH-H04 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+*&======================================================================*
+*& SECTION 5 OF 5                                                       *
+*& Change ID : CH-H06                                                   *
+*& Artifact  : ZLOG_CHNGE_TRUCK_VEND (Main Program)                    *
+*& Action    : Append three new screen modules at the end of the main   *
+*&             program, after the last existing MODULE...ENDMODULE block *
+*&             (before the INCLUDE zlog_chnge_truck_vend_statuo01 line) *
+*&======================================================================*
+
+*& ---- Context: last line of main program before INCLUDE statements -*
+*& The main program ends with:
+*&   ...
+*&   INCLUDE zlog_chnge_truck_vend_statuo01.
+*&   ...
+*&   INCLUDE zlog_chnge_truck_vend_user_i01.
+*& Insert the three modules BEFORE the first INCLUDE statement.
+
+*<<<<<<<<<<<<< CURSOR ADD START: CH-H06 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+*&---------------------------------------------------------------------*
+*& Screen 9010 — Shipment Change History ALV display (CH-H06)          *
+*&                                                                      *
+*& !! OI-2: Confirm screen number 9010 is available. Create Screen     *
+*& !!       9010 in SE51 with a custom container GC_HIST_CONT.         *
+*& !! Create GUI Status ZHIST in SE41 with BACK/EXIT/CANCEL function   *
+*&       codes. Create Title Bar ZHIS with text 'Shipment Change History'*
+*&---------------------------------------------------------------------*
+
+*&---------------------------------------------------------------------*
+*&      Module  STATUS_9010  OUTPUT
+*&---------------------------------------------------------------------*
+MODULE status_9010 OUTPUT.
+  SET PF-STATUS 'ZHIST'.
+  SET TITLEBAR  'ZHIS'.
+ENDMODULE.                       "STATUS_9010 OUTPUT
+
+*&---------------------------------------------------------------------*
+*&      Module  DISPLAY_HISTORY  OUTPUT
+*&---------------------------------------------------------------------*
+MODULE display_history OUTPUT.
+* go_history is created in START-OF-SELECTION before CALL SCREEN 9010.
+* IS BOUND guard prevents dump if screen is ever called outside normal flow.
+  CHECK go_history IS BOUND.
+  go_history->display_report( ).
+ENDMODULE.                       "DISPLAY_HISTORY OUTPUT
+
+*&---------------------------------------------------------------------*
+*&      Module  USER_COMMAND_9010  INPUT
+*&---------------------------------------------------------------------*
+MODULE user_command_9010 INPUT.
+* Screen exit flow:
+*   LEAVE TO SCREEN 0 returns control to START-OF-SELECTION after
+*   CALL SCREEN 9010. The FREE go_history statement there then releases
+*   the class instance (and its mo_container / mo_grid attributes).
+  CASE sy-ucomm.
+    WHEN 'BACK' OR 'EXIT' OR 'CANCEL'.
+      LEAVE TO SCREEN 0.
+  ENDCASE.
+ENDMODULE.                       "USER_COMMAND_9010 INPUT
+*<<<<<<<<<<<<< CURSOR ADD END: CH-H06 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+
+
+*&======================================================================*
+*& SAP OBJECT CHECKLIST — Manual steps required in SE51 / SE41 / SE32   *
+*&======================================================================*
+*&                                                                        *
+*&  1. TEXT ELEMENT (SE38 → Goto → Text Elements → Text Symbols)         *
+*&     text-103  =  'Shipment Change History'                             *
+*&                                                                        *
+*&  2. SCREEN 9010 (SE51 / Screen Painter)                               *
+*&     Program   : ZLOG_CHNGE_TRUCK_VEND                                  *
+*&     Screen No : 9010  (confirm OI-2 — not already used)               *
+*&     Type      : Normal                                                  *
+*&     Short Text: Shipment Change History                                 *
+*&     Next Screen: 0                                                      *
+*&     Layout    : Place one Custom Control named GC_HIST_CONT filling    *
+*&                 the usable area                                         *
+*&     Flow Logic:                                                         *
+*&       PROCESS BEFORE OUTPUT.                                            *
+*&         MODULE status_9010.                                             *
+*&         MODULE display_history.                                         *
+*&       PROCESS AFTER INPUT.                                              *
+*&         MODULE user_command_9010.                                       *
+*&                                                                        *
+*&  3. GUI STATUS ZHIST (SE41)                                            *
+*&     Program   : ZLOG_CHNGE_TRUCK_VEND                                  *
+*&     Status    : ZHIST                                                   *
+*&     Type      : Normal screen                                           *
+*&     Function codes to add:                                              *
+*&       BACK   — F3    — Back                                            *
+*&       EXIT   — Shft+F3 — Exit                                          *
+*&       CANCEL — F12   — Cancel                                           *
+*&     (Standard ALV toolbar functions are added automatically by         *
+*&      cl_gui_alv_grid; they do not need to be in the GUI status)        *
+*&                                                                        *
+*&  4. TITLE BAR ZHIS (SE41 → Title Bars)                                *
+*&     Program   : ZLOG_CHNGE_TRUCK_VEND                                  *
+*&     Title Bar : ZHIS                                                   *
+*&     Text      : Shipment Change History                                 *
+*&                                                                        *
+*&  5. TRANSPORT REQUEST                                                   *
+*&     Collect all changed/new objects into one Workbench Request:        *
+*&       ZLOG_CHNGE_TRUCK_VEND      (Program  — changed)                  *
+*&       ZLOG_CHNGE_TRUCK_VEND_SEL  (Include  — changed)                  *
+*&       ZLOG_CHNGE_TRUCK_VEND_TOP  (Include  — changed)                  *
+*&       ZLOG_CHNGE_TRUCK_VEND_CLS  (Include  — changed)                  *
+*&       Screen 9010                (New)                                  *
+*&       GUI Status ZHIST           (New)                                  *
+*&       Title Bar ZHIS             (New)                                  *
+*&       Text Element text-103      (New)                                  *
+*&                                                                        *
+*&  6. OPEN ITEMS — Resolve before activating transport:                  *
+*&     OI-1  Confirm ZSCM_REASSIGN_CHANGE_LOGS field names in SE11       *
+*&           Update gty_change_log, SELECT, SORT, build_field_catalog     *
+*&     OI-3  Confirm CHANGE_TYPE format. If coded, add decode logic in    *
+*&           lcl_shipment_history->select_data after SELECT               *
+*&     OI-4  Confirm table is populated: test p_rb1 save, check SE16N    *
+*&======================================================================*

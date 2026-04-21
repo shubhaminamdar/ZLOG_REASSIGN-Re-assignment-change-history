@@ -1,0 +1,4 @@
+1- Changes to be done for "Enhanced" radio button (p_rb2 RADIOBUTTON).
+2- New requirement is under Enhanced radio button (p_rb2) where user will be able to check shipment change history. New radio button as - 'Shipment CHange history' to be added inside (p_rb2 radio button logic). 
+3- In case of any Delivery/Vehicle/Vendor changes done in Input Shipment, Date and time along with Shipment number data to be retrived from table ZSCM_REASSIGN_CHANGE_LOGS and display the changes in report once executed.
+4- Modularize the logic for Rate check as given in "Document_Reassignment_Change_History_v1.0".
